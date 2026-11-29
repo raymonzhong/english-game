@@ -1,0 +1,1436 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>方块英语矿洞</title>
+<style>
+:root{
+  --bg:#1b1524; --rock:#3a2f4a; --rock2:#4b3c5f; --edge:#6d5a86;
+  --gold:#ffd166; --gem:#5ce1e6; --ore:#c79a6b; --coin:#e9a23b;
+  --ink:#f7f1ff; --dim:#b9a9cc; --ok:#79e38a; --bad:#ff7b7b;
+  --c-consonant:#7aa2f7; --c-vowel:#f7a2c0; --c-double:#f0c674;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:"Trebuchet MS","Microsoft YaHei",sans-serif}
+body{min-height:100vh;overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.28;
+  background-image:repeating-linear-gradient(0deg,transparent 0 15px,rgba(255,255,255,.045) 15px 17px),repeating-linear-gradient(90deg,transparent 0 23px,rgba(0,0,0,.18) 23px 25px);}
+#app{position:relative;max-width:480px;margin:0 auto;padding:14px 14px 28px;min-height:100vh}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.brand{font-weight:900;letter-spacing:1px;font-size:18px;color:var(--gold);text-shadow:0 2px 0 #7a4d1c}
+.pixel-btn{border:3px solid var(--edge);background:var(--rock);color:var(--ink);font-weight:800;
+  padding:10px 14px;border-radius:0;box-shadow:0 4px 0 #241c30;cursor:pointer;touch-action:manipulation}
+.pixel-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #241c30}
+.pixel-btn[disabled]{opacity:.45;cursor:not-allowed}
+.pixel-btn.primary{background:#3f7d5a;border-color:#7ed59a}
+.pixel-btn.warn{background:#7d4a3f;border-color:#e09a85}
+.card{background:var(--rock);border:3px solid var(--edge);box-shadow:0 5px 0 #241c30;padding:16px;margin-bottom:14px}
+.home-title{text-align:center;font-size:26px;font-weight:900;color:var(--gold);text-shadow:0 3px 0 #7a4d1c;margin:18px 0 6px}
+.home-sub{text-align:center;color:var(--dim);font-size:13px;margin-bottom:20px}
+.menu{display:grid;gap:12px}
+.menu button{font-size:16px;text-align:left;padding:16px}
+.menu small{display:block;color:var(--dim);font-weight:600;margin-top:4px;font-size:12px}
+.notice{background:#4a3a22;border:2px solid var(--gold);color:#ffe9a8;padding:8px 10px;font-size:12px;margin-bottom:10px}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.spacer{flex:1}
+.hint{color:var(--dim);font-size:12px}
+h2{font-size:19px;margin:0 0 10px;color:var(--gold)}
+h3{font-size:15px;margin:12px 0 6px}
+.stat{display:inline-block;background:#241c30;border:2px solid var(--edge);padding:4px 8px;margin:0 4px 4px 0;font-size:13px;font-weight:800}
+.hidden{display:none!important}
+.block{touch-action:none;display:inline-block;min-width:44px;min-height:44px;padding:8px 10px;margin:4px;border:3px solid #241c30;font-weight:900;font-size:17px;color:#fff;box-shadow:0 3px 0 #1a1422;cursor:grab;user-select:none}
+.block.letter{background:#6b5a80}
+.block.consonant{background:var(--c-consonant)}
+.block.vowel{background:var(--c-vowel)}
+.block.double{background:var(--c-double);color:#3b2d12}
+.blank{display:inline-flex;align-items:center;justify-content:center;width:46px;height:50px;margin:4px;border:3px dashed var(--edge);background:#241c30;font-size:19px;font-weight:900}
+.blank.filled{border-style:solid;background:#392f49;touch-action:none}
+.blank.shake{animation:shake .35s linear}
+.pool{min-height:70px;padding:8px;border:2px dashed var(--edge)}
+.minecart{display:inline-block;width:54px;height:28px;border:4px solid #8a6a45;background:#5b4227;position:relative;box-shadow:inset 0 -7px 0 #3f2d18}
+.minecart:before,.minecart:after{content:"";position:absolute;bottom:-10px;width:12px;height:12px;border:3px solid #222;border-radius:50%;background:#777}
+.minecart:before{left:6px}.minecart:after{right:6px}
+.ore-piece{display:inline-block;width:14px;height:14px;background:var(--ore);box-shadow:3px 0 0 #8b6845,0 3px 0 #8b6845}
+.gem-piece{display:inline-block;width:14px;height:14px;background:var(--gem);transform:rotate(45deg)}
+.copper-piece{display:inline-block;width:14px;height:14px;background:#c9833b;border-radius:50%}
+.actor{width:26px;height:30px;margin:8px 0;background:#6bb8c9;border:3px solid #241c30;box-shadow:inset 0 -8px 0 #3d7d8e;animation:actorJump .8s ease-out}
+.actor.wave{animation:actorWave .8s ease-out}
+@keyframes actorJump{0%{transform:translateY(0)}50%{transform:translateY(-12px)}100%{transform:translateY(0)}}
+@keyframes actorWave{0%,100%{transform:rotate(0)}50%{transform:rotate(-8deg)}}
+.fly{position:fixed;z-index:99;pointer-events:none;animation:fly .9s ease-in forwards}
+.cracked{animation:crack .55s ease-out}
+.dialogue-line{border-left:4px solid var(--edge);padding:6px 10px;margin:6px 0;background:#241c30}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@keyframes fly{from{transform:translate(0,0) scale(1);opacity:1}to{transform:translate(var(--dx),var(--dy)) scale(.4);opacity:0}}
+@keyframes crack{0%{transform:scale(1)}50%{transform:scale(1.08) rotate(-2deg)}100%{transform:scale(1)}}
+.cw-grid{display:grid;gap:2px;justify-content:center;margin:10px 0}
+.cw-cell{position:relative;width:38px;height:42px;background:#3a2f4a;border:2px solid #241c30}
+.cw-cell.sel{outline:3px solid var(--gold);outline-offset:-1px}
+.cw-cell.locked{background:#2f5e42}
+.cw-cell input{width:100%;height:100%;border:0;background:transparent;color:var(--ink);font-size:19px;font-weight:900;text-align:center;text-transform:uppercase;outline:none}
+.cw-cell.locked input{color:#c9ffd4}
+.cw-cell .num{position:absolute;left:2px;top:0;font-size:9px;color:var(--dim)}
+.cw-empty{width:38px;height:42px}
+.clue{padding:7px 9px;margin:4px 0;border:2px solid var(--edge);background:#241c30;font-size:13px;cursor:pointer}
+.clue.active{border-color:var(--gold);background:#3a3120}
+.token{touch-action:none;display:inline-block;padding:8px 10px;margin:4px;border:3px solid #241c30;background:#7b5a3c;color:#fff;font-weight:800;font-size:14px;box-shadow:0 3px 0 #1a1422;cursor:grab;user-select:none}
+.token-slot{display:inline-flex;align-items:center;justify-content:center;min-width:90px;min-height:44px;padding:6px 10px;margin:4px;border:3px dashed var(--edge);background:#241c30;font-size:14px;font-weight:800}
+.token-slot.filled{border-style:solid;background:#3d3347}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <div class="brand">方块英语矿洞</div>
+    <div class="row">
+      <span class="stat" id="scoreBox"></span>
+      <button class="pixel-btn" id="musicBtn">音乐：关</button>
+      <button class="pixel-btn warn hidden" id="restartBtn">返回首页</button>
+    </div>
+  </div>
+  <div id="notice" class="notice hidden"></div>
+  <main id="view"></main>
+</div>
+
+<script id="game-core">
+(function(global){
+'use strict';
+
+var STORE_KEY = 'englishGameProgress.v1';
+var INTERVALS = [1,2,4,7,15];
+
+var WORDS = [
+  { word:'quickly', zh:'快速地', en:'at a fast speed; without waiting', chunks:[
+    {text:'qu',type:'consonant',tip:'qu 读 /kw/'},{text:'i',type:'vowel',tip:'i 读 /ɪ/'},
+    {text:'ck',type:'double',tip:'ck 读 /k/'},{text:'ly',type:'consonant',tip:'ly 读 /li/'}]},
+  { word:'break', zh:'打破；弄坏', en:'to make something into two or more pieces', chunks:[
+    {text:'br',type:'consonant',tip:'br 读 /br/'},{text:'ea',type:'vowel',tip:'ea 在这里读 /eɪ/'},
+    {text:'k',type:'consonant',tip:'k 读 /k/'}]},
+  { word:'bread', zh:'面包', en:'a common food made from flour and water', chunks:[
+    {text:'br',type:'consonant',tip:'br 读 /br/'},{text:'ea',type:'vowel',tip:'ea 在这里读 /e/'},
+    {text:'d',type:'consonant',tip:'d 读 /d/'}]},
+  { word:'teacher', zh:'老师', en:'a person whose job is to help people learn', chunks:[
+    {text:'t',type:'consonant',tip:'t 读 /t/'},{text:'ea',type:'vowel',tip:'ea 在这里读 /iː/'},
+    {text:'ch',type:'consonant',tip:'ch 读 /tʃ/'},{text:'er',type:'vowel',tip:'er 读 /ə/'}]},
+  { word:'bright', zh:'明亮的；聪明的', en:'full of light; clever and quick to learn', chunks:[
+    {text:'br',type:'consonant',tip:'br 读 /br/'},{text:'igh',type:'vowel',tip:'igh 在这里读 /aɪ/'},
+    {text:'t',type:'consonant',tip:'t 读 /t/'}]},
+  { word:'bridge', zh:'桥', en:'a structure that lets people cross a river or road', chunks:[
+    {text:'br',type:'consonant',tip:'br 读 /br/'},{text:'i',type:'vowel',tip:'i 读 /ɪ/'},
+    {text:'dge',type:'consonant',tip:'dge 读 /dʒ/'}]},
+  { word:'kitchen', zh:'厨房', en:'the room where people cook meals', chunks:[
+    {text:'k',type:'consonant',tip:'k 读 /k/'},{text:'i',type:'vowel',tip:'i 读 /ɪ/'},
+    {text:'tch',type:'consonant',tip:'tch 读 /tʃ/'},{text:'en',type:'vowel',tip:'en 读 /ən/'}]},
+  { word:'football', zh:'足球', en:'a team game played with a ball', chunks:[
+    {text:'f',type:'consonant',tip:'f 读 /f/'},{text:'oo',type:'vowel',tip:'oo 读 /ʊ/'},
+    {text:'t',type:'consonant',tip:'t 读 /t/'},{text:'b',type:'consonant',tip:'b 读 /b/'},
+    {text:'all',type:'vowel',tip:'all 读 /ɔːl/'}]},
+  { word:'spoon', zh:'勺子', en:'a small tool used for eating soup or ice cream', chunks:[
+    {text:'sp',type:'consonant',tip:'sp 读 /sp/'},{text:'oo',type:'vowel',tip:'oo 读 /uː/'},
+    {text:'n',type:'consonant',tip:'n 读 /n/'}]},
+  { word:'raincoat', zh:'雨衣', en:'special clothing worn over other clothes when it rains', chunks:[
+    {text:'r',type:'consonant',tip:'r 读 /r/'},{text:'ai',type:'vowel',tip:'ai 读 /eɪ/'},
+    {text:'n',type:'consonant',tip:'n 读 /n/'},{text:'coa',type:'vowel',tip:'oa 在这里读 /əʊ/'},
+    {text:'t',type:'consonant',tip:'t 读 /t/'}]}
+];
+
+var GROUPS = {
+  1:['quickly','break','bread','teacher','bright'],
+  2:['bridge','kitchen','football','spoon','raincoat']
+};
+
+var GRIDS = {
+  1:{
+    rows:8, cols:7,
+    entries:[
+      {word:'quickly', number:3, dir:'down', row:1, col:3},
+      {word:'break', number:2, dir:'down', row:1, col:2},
+      {word:'bread', number:4, dir:'down', row:2, col:1},
+      {word:'bright', number:1, dir:'down', row:0, col:4},
+      {word:'teacher', number:5, dir:'across', row:4, col:0}
+    ]
+  },
+  2:{
+    rows:10, cols:8,
+    entries:[
+      {word:'football', number:1, dir:'down', row:1, col:7},
+      {word:'spoon', number:2, dir:'down', row:2, col:5},
+      {word:'bridge', number:3, dir:'down', row:3, col:0},
+      {word:'kitchen', number:4, dir:'down', row:3, col:2},
+      {word:'raincoat', number:5, dir:'across', row:4, col:0}
+    ]
+  }
+};
+
+function scene(id, word, zh, opening, targetTokens, distractors, hint, reply, action, alt){
+  var orders = [targetTokens.slice()];
+  if (alt) orders.push(alt.slice());
+  return {id:id, word:word, zh:zh, opening:opening, targetTokens:targetTokens,
+    distractors:distractors, hint:hint, reply:reply, action:action, acceptedOrders:orders};
+}
+
+var DIALOGUE_SCENES = [
+  scene('quickly-1','quickly','上课铃快响了，老师催促大家。','Hurry up! The bell is ringing.',
+    ['We need to','walk','quickly','to our seats'],['slowly','loudly'],'选一个表示「快」的词。',
+    'Good! Now we can start.','老师笑着举起小旗',['We need to','walk','to our seats','quickly']),
+  scene('quickly-2','quickly','接力赛开始了，同学喊你加油。','Run! Your team is waiting!',
+    ['Please run','quickly','and pass me the baton'],['slowly','carefully'],'告诉同学要快跑。',
+    'Wow! You are great!','同学挥手欢呼',['Please run','and pass me the baton','quickly']),
+  scene('break-1','break','你想告诉同学铅笔容易断。','Be careful with my pencil.',
+    ['I will','break','it if I pull too hard'],['make','take'],'说铅笔会断。',
+    'Don’t worry. Use mine.','同学递来一支铅笔'),
+  scene('break-2','break','弟弟想分一块饼干。','Can I have a biscuit?',
+    ['Yes, but please','break','it into two pieces'],['shake','cook'],'把饼干掰成两块。',
+    'Thanks! I will share it.','饼干被分成两半'),
+  scene('bread-1','bread','早餐时间，妈妈问你想吃什么。','What would you like for breakfast?',
+    ['I would like some','bread','and milk, please'],['rice','cake'],'选一种常见早餐食物。',
+    'Sure. Here you are.','妈妈递来面包'),
+  scene('bread-2','bread','在商店买早餐。','Can I help you?',
+    ['I want to buy some','bread','for my family'],['water','books'],'买来做早餐的食物。',
+    'Here is your bread.','店员把袋子递给你'),
+  scene('teacher-1','teacher','同学问谁帮助你学习。','Who helps you learn at school?',
+    ['My','teacher','is very kind to us'],['doctor','driver'],'在学校帮助你学习的人。',
+    'That’s nice to hear.','老师微笑点头'),
+  scene('teacher-2','teacher','在公园遇见老师的家人。','Is that your mum?',
+    ['No, she is my','teacher','from school'],['friend','cousin'],'她在学校教你。',
+    'Nice to meet you!','老师向你招手'),
+  scene('bright-1','bright','早上拉开窗帘，房间很亮。','Look outside! It is sunny.',
+    ['The room is','bright','and warm'],['dark','cold'],'描述有很多光的房间。',
+    'Yes, open the window.','阳光像素点闪烁'),
+  scene('bright-2','bright','矿洞里很黑，你打开手电。','It is dark in the cave.',
+    ['My torch is','bright','so we can see the path'],['small','slow'],'形容手电筒光很强。',
+    'Great! Let’s go in.','矿洞亮起来'),
+  scene('bridge-1','bridge','公园里有一条河。','How can we cross the river?',
+    ['Let’s walk over the','bridge','together'],['tree','gate'],'过河走的建筑。',
+    'Good idea. Follow me.','大家一起走过小桥'),
+  scene('bridge-2','bridge','上学路上碰到一条河。','The road is busy today.',
+    ['We can use the','bridge','to cross it'],['tunnel','shop'],'从河上方通过的结构。',
+    'OK, let’s go.','汽车从桥上开过'),
+  scene('kitchen-1','kitchen','妈妈在做饭，你去哪里找她？','Where is your mum?',
+    ['She is in the','kitchen','cooking lunch'],['bedroom','garden'],'做饭的房间。',
+    'Let’s go and help.','妈妈在灶台前转身'),
+  scene('kitchen-2','kitchen','参观学校的新房间。','This is our school.',
+    ['The','kitchen','is next to the dining hall'],['library','playground'],'学校里做饭的地方。',
+    'It looks clean.','厨师向你点头'),
+  scene('football-1','football','放学后同学约你踢球。','Do you want to play?',
+    ['Yes! Let’s play','football','after school'],['basketball','chess'],'用脚踢的球类运动。',
+    'Great! I will bring the ball.','球飞进球门'),
+  scene('football-2','football','周末去公园玩。','What can we do in the park?',
+    ['We can play','football','on the grass'],['table tennis','cards'],'在草地上玩的球类。',
+    'Good plan!','孩子们在草地上跑'),
+  scene('spoon-1','spoon','早餐喝汤。','Here is some soup.',
+    ['I need a','spoon','to eat it'],['fork','knife'],'喝汤用的餐具。',
+    'Here you are.','舀起一勺汤'),
+  scene('spoon-2','spoon','冰淇淋准备好了。','Your ice cream is ready.',
+    ['Can I have a','spoon','please'],['plate','cup'],'舀冰淇淋的小工具。',
+    'Of course.','挖出一个小冰球'),
+  scene('raincoat-1','raincoat','外面下大雨。','It is raining hard.',
+    ['Put on your','raincoat','before we go'],['hat','bag'],'下雨穿的外衣。',
+    'Good! Now we are dry.','雨滴从衣服上弹开'),
+  scene('raincoat-2','raincoat','你没带伞，但包里有雨衣。','You look worried.',
+    ['I have a','raincoat','in my bag'],['sweater','notebook'],'可以挡雨的衣服。',
+    'Perfect!','你穿上雨衣走进雨里')
+];
+
+function todayString(date){
+  var y=date.getFullYear(), m=date.getMonth()+1, d=date.getDate();
+  return y+'-'+(m<10?'0':'')+m+'-'+(d<10?'0':'')+d;
+}
+function isDayString(s){
+  var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');
+  if(!m) return false;
+  var y=+m[1],mo=+m[2],d=+m[3],dt=new Date(y,mo-1,d);
+  return dt.getFullYear()===y&&dt.getMonth()===mo-1&&dt.getDate()===d;
+}
+function dayDiff(a,b){
+  var pa=a.split('-').map(Number), pb=b.split('-').map(Number);
+  var da=new Date(pa[0],pa[1]-1,pa[2]), db=new Date(pb[0],pb[1]-1,pb[2]);
+  return Math.round((da-db)/86400000);
+}
+function addDays(s,n){
+  var p=s.split('-').map(Number), d=new Date(p[0],p[1]-1,p[2]+n);
+  return todayString(d);
+}
+function makeInitialStore(){
+  return {version:1,words:{},settings:{lastMode:'letters',lastLang:'zh',scenePlays:{},score:{gems:0,ore:0,copper:0},resume:{}}};
+}
+function loadStore(provider){
+  var initial=makeInitialStore();
+  if(!provider) return {store:initial,degraded:true,reset:false,message:'本次进度不会保存'};
+  var raw;
+  try{ raw=provider.getItem(STORE_KEY); }
+  catch(e){ return {store:initial,degraded:true,reset:false,message:'本次进度不会保存'}; }
+  if(!raw) return {store:initial,degraded:false,reset:false,message:''};
+  try{
+    var data=JSON.parse(raw);
+    if(!data||data.version!==1||!data.words||typeof data!=='object'||typeof data.settings!=='object'||data.settings===null||Array.isArray(data.settings)) throw new Error('bad');
+    var words={};
+    Object.keys(data.words).forEach(function(k){
+      var v=data.words[k];
+      if(!v||typeof v!=='object') throw new Error('bad');
+      if(!isDayString(v.dueAt)) throw new Error('bad');
+      if(typeof v.intervalDays!=='number'||!isFinite(v.intervalDays)||v.intervalDays<0) throw new Error('bad');
+      if(v.lapses!=null&&(typeof v.lapses!=='number'||!isFinite(v.lapses)||v.lapses<0)) throw new Error('bad');
+      words[k]={dueAt:v.dueAt,intervalDays:v.intervalDays,lapses:v.lapses||0,hinted:!!v.hinted,lastResult:v.lastResult||'',perGame:v.perGame||{}};
+    });
+    var scenePlays={};
+    if(data.settings.scenePlays&&typeof data.settings.scenePlays==='object'&&!Array.isArray(data.settings.scenePlays)){
+      Object.keys(data.settings.scenePlays).forEach(function(k){
+        var v=data.settings.scenePlays[k];
+        if(typeof v==='number'&&isFinite(v)&&v>=0&&Math.floor(v)===v) scenePlays[k]=v;
+      });
+    }
+    var score={gems:0,ore:0,copper:0};
+    if(data.settings.score&&typeof data.settings.score==='object'){
+      ['gems','ore','copper'].forEach(function(k){
+        var v=data.settings.score[k];
+        if(typeof v==='number'&&isFinite(v)&&v>=0&&Math.floor(v)===v) score[k]=v;
+      });
+    }
+    var resume={};
+    if(data.settings.resume&&typeof data.settings.resume==='object'&&!Array.isArray(data.settings.resume)) resume=data.settings.resume;
+    return {store:{version:1,words:words,settings:{lastMode:data.settings.lastMode||'letters',lastLang:data.settings.lastLang||'zh',scenePlays:scenePlays,score:score,resume:resume}},degraded:false,reset:false,message:''};
+  }catch(e){
+    var wrote=false;
+    try{ provider.setItem(STORE_KEY,JSON.stringify(initial)); wrote=true; }catch(writeError){}
+    return {store:initial,degraded:!wrote,reset:true,message:wrote?'旧记录已损坏，已重置':'旧记录已损坏，本次进度不会保存'};
+  }
+}
+function saveStore(provider,store){
+  try{ provider.setItem(STORE_KEY,JSON.stringify(store)); return true; }
+  catch(e){ return false; }
+}
+function nextInterval(current){
+  var seq=INTERVALS;
+  for(var i=0;i<seq.length;i++){ if(current<seq[i]) return seq[i]; }
+  return 15;
+}
+function isIndependent(o){
+  // 核心只认 sawAnswer；sawDemo 是界面层标记，这里也拦截以防御漏映射
+  return !!(o.correct&&o.firstTry&&!o.hinted&&!o.sawAnswer&&!o.sawDemo&&(o.wrongCount||0)===0);
+}
+function resolveOutcome(o){
+  if(!o.correct) return {currency:null,durabilityDelta:-1,classification:'review'};
+  if(isIndependent(o)) return {currency:'gem',durabilityDelta:0,classification:'mastered'};
+  return {currency:o.game==='dialogue'?'copper':'ore',durabilityDelta:(o.wrongCount||0)>0?1:0,classification:'review'};
+}
+function applyOutcome(store,word,outcome,today){
+  var prev=store.words[word]||{intervalDays:0,lapses:0,hinted:false,perGame:{}};
+  var intervalDays=prev.intervalDays||0, lapses=prev.lapses||0, hinted=!!prev.hinted, dueAt, lastResult;
+  var wrong=outcome.wrongCount||0;
+  if(outcome.correct){
+    if(isIndependent(outcome)){ intervalDays=nextInterval(intervalDays); hinted=false; }
+    else{ intervalDays=0; hinted=true; }
+    dueAt=addDays(today,Math.max(1,intervalDays));
+    lapses+=wrong; lastResult='correct';
+  }else{
+    intervalDays=0; dueAt=addDays(today,1); hinted=true;
+    lapses+=Math.max(1,wrong); lastResult='wrong';
+  }
+  store.words[word]={dueAt:dueAt,intervalDays:intervalDays,lapses:lapses,hinted:hinted,lastResult:lastResult,perGame:prev.perGame||{}};
+  return store;
+}
+function pickWords(store,today,count){
+  count=count||5;
+  var all=WORDS.map(function(w){return w.word;});
+  var fresh=all.every(function(w){return !store.words[w];});
+  if(fresh) return all.slice(0,count);
+  var dueHinted=[],dueOther=[],unseen=[],soon=[],seen={};
+  Object.keys(store.words).forEach(function(w){
+    if(all.indexOf(w)<0) return;
+    var info=store.words[w], diff=dayDiff(info.dueAt,today);
+    if(diff<=0){ ((info.hinted||info.lapses>0)?dueHinted:dueOther).push(w); }
+    else if(diff<=3){ soon.push(w); }
+    seen[w]=true;
+  });
+  all.forEach(function(w){ if(!seen[w]) unseen.push(w); });
+  var picked=dueHinted.concat(dueOther,unseen,soon);
+  if(picked.length<count){
+    var rest=all.filter(function(w){ return picked.indexOf(w)<0; });
+    rest.sort(function(a,b){ return dayDiff((store.words[a]||{}).dueAt||today,(store.words[b]||{}).dueAt||today); });
+    picked=picked.concat(rest);
+  }
+  return picked.slice(0,count);
+}
+function shuffle(arr,seed){
+  var a=arr.slice(), s=(seed||1)>>>0;
+  function rnd(){ s+=0x6D2B79F5; var t=s; t=Math.imul(t^t>>>15,t|1); t^=t+Math.imul(t^t>>>7,t|61); return ((t^t>>>14)>>>0)/4294967296; }
+  for(var i=a.length-1;i>0;i--){ var j=Math.floor(rnd()*(i+1)); var tmp=a[i];a[i]=a[j];a[j]=tmp; }
+  return a;
+}
+function validateGrid(grid){
+  var errors=[], map={}, starts={}, numbers={};
+  grid.entries.forEach(function(e){
+    if(!/^(across|down)$/.test(e.dir)) errors.push('bad direction: '+e.word);
+    if(e.number==null) errors.push('missing number: '+e.word);
+    if(numbers[e.number]) errors.push('duplicate number: '+e.number);
+    numbers[e.number]=true;
+    var sk=e.row+','+e.col;
+    if(starts[sk]) errors.push('duplicate start: '+sk);
+    starts[sk]=true;
+    var letters=e.word.split('');
+    letters.forEach(function(ch,i){
+      var r=e.row+(e.dir==='down'?i:0), c=e.col+(e.dir==='across'?i:0), key=r+','+c;
+      if(r<0||r>=grid.rows||c<0||c>=grid.cols) errors.push('out of bounds at '+key);
+      if(!map[key]) map[key]={letter:ch,entries:[]};
+      if(map[key].letter!==ch) errors.push('crossing mismatch at '+key);
+      if(map[key].entries.indexOf(e.word)<0) map[key].entries.push(e.word);
+    });
+  });
+  var crossings=0;
+  Object.keys(map).forEach(function(k){ if(map[k].entries.length>1) crossings++; });
+  grid.entries.forEach(function(e){
+    var has=false;
+    for(var i=0;i<e.word.length;i++){
+      var r=e.row+(e.dir==='down'?i:0), c=e.col+(e.dir==='across'?i:0), key=r+','+c;
+      if(map[key]&&map[key].entries.length>1){ has=true; break; }
+    }
+    if(!has) errors.push('no crossing: '+e.word);
+  });
+  return {ok:errors.length===0,errors:errors,crossings:crossings};
+}
+// playCount 为 0-based：0 取第一套场景，每次重玩递增并对场景数取模。
+function getScene(word,playCount){
+  var list=DIALOGUE_SCENES.filter(function(s){return s.word===word;});
+  if(!list.length) return null;
+  return list[((playCount||0)%list.length+list.length)%list.length];
+}
+
+function spellBlocks(word,mode){
+  var w=WORDS.filter(function(x){return x.word===word;})[0];
+  if(!w) return [];
+  if(mode==='letters'){
+    return w.word.split('').map(function(ch){ return {text:ch,type:'letter',tip:''}; });
+  }
+  return w.chunks.map(function(c){ return {text:c.text,type:c.type,tip:c.tip}; });
+}
+function checkSpell(placed,word,mode){
+  var expected=(mode==='letters')?word.split(''):spellBlocks(word,'phonics').map(function(b){return b.text;});
+  var wrong=[];
+  for(var i=0;i<expected.length;i++){ if(placed[i]!==expected[i]) wrong.push(i); }
+  return {correct:placed.length===expected.length&&wrong.length===0,wrong:wrong};
+}
+function firstBlockHint(word,mode){
+  var blocks=spellBlocks(word,mode);
+  return blocks.length?blocks[0].text:'';
+}
+
+function markHint(store,word,today){
+  var prev=store.words[word]||{intervalDays:0,lapses:0,perGame:{}};
+  store.words[word]={dueAt:addDays(today,1),intervalDays:0,lapses:prev.lapses||0,hinted:true,lastResult:'hint',perGame:prev.perGame||{}};
+  return store;
+}
+function newSpellSession(){
+  return {durability:3,gems:0,ore:0,copper:0,mastered:[],review:[]};
+}
+function applySpellDecision(session,decision,word){
+  session.durability=Math.min(3,Math.max(0,session.durability+(decision.durabilityDelta||0)));
+  if(decision.currency==='gem') session.gems++;
+  else if(decision.currency==='ore') session.ore++;
+  else if(decision.currency==='copper') session.copper=(session.copper||0)+1;
+  var list=decision.classification==='mastered'?session.mastered:session.review;
+  if(list.indexOf(word)<0) list.push(word);
+  return session;
+}
+
+function normalizeToken(t){ return String(t||'').trim().toLowerCase().replace(/[.,!?]/g,''); }
+function checkTokens(tokens,scene){
+  var joined=tokens.map(normalizeToken).join(' ');
+  var accepted=scene.acceptedOrders.some(function(order){ return order.map(normalizeToken).join(' ')===joined; });
+  var hasTarget=tokens.some(function(t){ return normalizeToken(t)===normalizeToken(scene.word); });
+  return {correct:accepted&&hasTarget,accepted:accepted,hasTarget:hasTarget};
+}
+function sceneBlocks(scene){
+  var texts=scene.targetTokens.concat(scene.distractors),seed=0;
+  for(var i=0;i<scene.id.length;i++) seed=(seed*31+scene.id.charCodeAt(i))>>>0;
+  return shuffle(texts.map(function(t,i){ return i; }),seed).map(function(i){ return {id:i,text:texts[i]}; });
+}
+
+function gridCells(grid){
+  var map={};
+  grid.entries.forEach(function(e){
+    for(var i=0;i<e.word.length;i++){
+      var r=e.row+(e.dir==='down'?i:0),c=e.col+(e.dir==='across'?i:0),k=r+','+c;
+      if(!map[k]) map[k]={row:r,col:c,letter:e.word[i],number:null,entries:[]};
+      if(map[k].entries.indexOf(e.word)<0) map[k].entries.push(e.word);
+      if(i===0) map[k].number=e.number;
+    }
+  });
+  return map;
+}
+function entryCells(e){
+  var keys=[];
+  for(var i=0;i<e.word.length;i++) keys.push((e.row+(e.dir==='down'?i:0))+','+(e.col+(e.dir==='across'?i:0)));
+  return keys;
+}
+function checkEntry(letters,e){
+  var keys=entryCells(e),wrong=[],filled=0;
+  keys.forEach(function(k,i){
+    var v=letters[k];
+    if(v){ filled++;if(String(v).toUpperCase()!==e.word[i].toUpperCase()) wrong.push(k); }
+  });
+  return {correct:filled===keys.length&&wrong.length===0,wrong:wrong,filled:filled};
+}
+function advanceCell(e,index,letters){
+  var keys=entryCells(e);
+  for(var i=Math.max(0,index);i<keys.length;i++){ if(!letters[keys[i]]) return i; }
+  return -1;
+}
+function clearUnlocked(letters,locked,keys){
+  var out={},list=keys||Object.keys(letters);
+  list.forEach(function(k){ if(locked[k]) out[k]=letters[k]; });
+  return out;
+}
+
+var CORE={WORDS:WORDS,GROUPS:GROUPS,GRIDS:GRIDS,DIALOGUE_SCENES:DIALOGUE_SCENES,
+  todayString:todayString,addDays:addDays,dayDiff:dayDiff,makeInitialStore:makeInitialStore,
+  loadStore:loadStore,saveStore:saveStore,nextInterval:nextInterval,isIndependent:isIndependent,
+  resolveOutcome:resolveOutcome,applyOutcome:applyOutcome,pickWords:pickWords,shuffle:shuffle,
+  validateGrid:validateGrid,getScene:getScene,
+  spellBlocks:spellBlocks,checkSpell:checkSpell,firstBlockHint:firstBlockHint,
+  markHint:markHint,newSpellSession:newSpellSession,applySpellDecision:applySpellDecision,
+  gridCells:gridCells,entryCells:entryCells,checkEntry:checkEntry,advanceCell:advanceCell,clearUnlocked:clearUnlocked,
+  normalizeToken:normalizeToken,checkTokens:checkTokens,sceneBlocks:sceneBlocks};
+global.EnglishMineCore=CORE;
+
+})(typeof window!=='undefined'?window:globalThis);
+</script>
+
+<script>
+(function(){
+'use strict';
+var C=window.EnglishMineCore;
+
+window.durabilityChips=function(n){
+  var s='';
+  for(var i=0;i<3;i++) s+='<span class="gem-piece" style="opacity:'+(i<n?'1':'.2')+'"></span>';
+  return s;
+};
+window.speak=function(text){
+  try{
+    var synth=window.speechSynthesis;
+    if(!synth||typeof SpeechSynthesisUtterance==='undefined') return false;
+    var u=new SpeechSynthesisUtterance(text);
+    u.lang='en-US';u.rate=.85;
+    var voices=synth.getVoices?synth.getVoices():[];
+    var v=voices.filter(function(x){return /^en([-_]|$)/i.test(x.lang);})[0];
+    if(v) u.voice=v;
+    u.onerror=function(){
+      var n=document.getElementById('notice');
+      if(n){n.textContent='当前浏览器无法播放英文发音，请看单词文本';n.classList.remove('hidden');}
+    };
+    synth.cancel();
+    synth.speak(u);
+    return true;
+  }catch(e){ return false; }
+};
+window.flyReward=function(kind,target){
+  var el=document.createElement('div');
+  el.className='fly '+(kind==='gem'?'gem-piece':kind==='copper'?'copper-piece':'ore-piece');
+  el.style.left=(window.innerWidth/2-7)+'px';el.style.top=(window.innerHeight/2)+'px';
+  var r=target?target.getBoundingClientRect():{left:window.innerWidth-60,top:20};
+  el.style.setProperty('--dx',(r.left-window.innerWidth/2)+'px');
+  el.style.setProperty('--dy',(r.top-window.innerHeight/2)+'px');
+  document.body.appendChild(el);
+  setTimeout(function(){ el.remove(); },950);
+};
+window.enableDrag=function(el,id,onTap,onDrop){
+  var sx=0,sy=0,ghost=null,moved=false;
+  el.addEventListener('pointerdown',function(e){
+    if(e.pointerType==='mouse'&&e.button!==0) return;
+    sx=e.clientX;sy=e.clientY;moved=false;
+    try{ el.setPointerCapture(e.pointerId); }catch(err){}
+  });
+  el.addEventListener('pointermove',function(e){
+    if(e.pointerType==='mouse'&&!e.buttons) return;
+    if(Math.abs(e.clientX-sx)+Math.abs(e.clientY-sy)<8) return;
+    moved=true;
+    if(!ghost){
+      ghost=document.createElement('div');
+      ghost.className='block '+(el.getAttribute('data-type')||'letter');
+      ghost.textContent=el.textContent;ghost.style.position='fixed';ghost.style.zIndex='200';ghost.style.pointerEvents='none';
+      document.body.appendChild(ghost);
+    }
+    ghost.style.left=(e.clientX-22)+'px';ghost.style.top=(e.clientY-22)+'px';
+  });
+  el.addEventListener('pointerup',function(e){
+    if(ghost){ ghost.remove(); ghost=null; }
+    if(!moved){ if(window.SoundFX) window.SoundFX.play('place'); onTap(); return; }
+    var target=document.elementFromPoint(e.clientX,e.clientY);
+    var slot=target&&target.closest('[data-slot]');
+    if(slot){ if(window.SoundFX) window.SoundFX.play('place'); onDrop(+slot.getAttribute('data-slot')); }
+    else if(target&&target.closest('[data-pool]')){ if(window.SoundFX) window.SoundFX.play('place'); onDrop(-1); }
+  });
+  el.addEventListener('pointercancel',function(){ if(ghost){ ghost.remove(); ghost=null; } });
+};
+window.SharedUI={durabilityChips:window.durabilityChips,flyReward:window.flyReward,speak:window.speak,enableDrag:window.enableDrag};
+
+window.spellEntry=function(app,home,save,view,restartBtn,notice){
+  var state=app.state;
+  var mode=state.store.settings.lastMode||'letters';
+  var lang=state.store.settings.lastLang||'zh';
+  var words=[],idx=0,session=C.newSpellSession();
+  var wrongCount=0,hinted=false,sawAnswer=false,blocks=[],pool=[],placed=[];
+
+  function word(){ return C.WORDS.filter(function(w){return w.word===words[idx];})[0]; }
+  function blockById(id){ return blocks.filter(function(b){return b.id===id;})[0]; }
+  function say(msg){ notice.textContent=msg;notice.classList.remove('hidden');setTimeout(function(){notice.classList.add('hidden');},1800); }
+  function definition(w){ return lang==='zh'?w.zh:w.en; }
+  function today(){ return C.todayString(new Date()); }
+  function blanksHtml(){
+    return placed.map(function(id,i){
+      if(id==null) return '<button class="blank" data-slot="'+i+'">?</button>';
+      var b=blockById(id);
+      return '<button class="blank filled" data-return="'+id+'" data-slot="'+i+'" data-type="'+b.type+'">'+b.text+'</button>';
+    }).join('');
+  }
+  function poolHtml(){
+    return pool.map(function(id){
+      var b=blockById(id);
+      return '<button class="block '+b.type+'" data-id="'+id+'" data-type="'+b.type+'">'+b.text+'</button>';
+    }).join('');
+  }
+  function chipsHtml(){ return window.SharedUI.durabilityChips(session.durability); }
+  function addScore(kind){
+    var sc=state.store.settings.score;
+    if(kind==='gem') sc.gems=(sc.gems||0)+1;
+    else if(kind==='ore') sc.ore=(sc.ore||0)+1;
+    else if(kind==='copper') sc.copper=(sc.copper||0)+1;
+  }
+  function mergeSession(r){
+    var s=C.newSpellSession();
+    if(r&&typeof r==='object'){
+      if(typeof r.durability==='number'&&isFinite(r.durability)) s.durability=Math.min(3,Math.max(0,r.durability));
+      if(typeof r.gems==='number') s.gems=r.gems;
+      if(typeof r.ore==='number') s.ore=r.ore;
+      if(typeof r.copper==='number') s.copper=r.copper;
+      if(Array.isArray(r.mastered)) s.mastered=r.mastered.slice();
+      if(Array.isArray(r.review)) s.review=r.review.slice();
+    }
+    return s;
+  }
+  function snap(){
+    state.store.settings.resume.spell={mode:mode,lang:lang,words:words.slice(),idx:idx,
+      session:session,wrongCount:wrongCount,hinted:hinted,sawAnswer:sawAnswer,
+      placed:placed.slice(),pool:pool.slice()};
+    save();
+  }
+  function attachBlocks(){
+    Array.prototype.forEach.call(view.querySelectorAll('[data-id]'),function(el){
+      var id=+el.getAttribute('data-id');
+      el.disabled=session.durability===0;
+      window.SharedUI.enableDrag(el,id,function(){ place(id,-1); },function(slot){ if(slot>=0) place(id,slot); });
+    });
+    Array.prototype.forEach.call(view.querySelectorAll('[data-return]'),function(el){
+      var id=+el.getAttribute('data-return');
+      el.disabled=session.durability===0;
+      window.SharedUI.enableDrag(el,id,function(){ returnBlock(id); },function(slot){ if(slot<0) returnBlock(id); else place(id,slot); });
+    });
+  }
+  function refresh(){
+    var w=word(), d=view.querySelector('#defText');
+    if(d) d.textContent=definition(w);
+    var lb=view.querySelector('#langBtn');
+    if(lb) lb.textContent='切换'+(lang==='zh'?'英文':'中文');
+    var chips=view.querySelector('#chips');if(chips) chips.innerHTML=chipsHtml();
+    var blanks=view.querySelector('#blanks');if(blanks) blanks.innerHTML=blanksHtml();
+    var poolEl=view.querySelector('#pool');if(poolEl) poolEl.innerHTML=poolHtml();
+    var hint=view.querySelector('#hintBtn');if(hint) hint.disabled=session.durability===0||hinted;
+    var answer=view.querySelector('#answerBtn');if(answer) answer.disabled=(wrongCount<2&&!hinted)||session.durability===0;
+    var repair=view.querySelector('#repairBtn');if(repair) repair.classList.toggle('hidden',session.durability!==0);
+    var prev=view.querySelector('#prevBtn');if(prev) prev.disabled=idx===0||session.durability===0;
+    attachBlocks();
+    snap();
+  }
+
+  function setup(){
+    state.game='spell';restartBtn.classList.remove('hidden');
+    view.innerHTML='<div class="card"><h2>方块拼词矿洞</h2>'+
+      '<p class="hint">选择整局拼法，开始后不能切换。</p>'+
+      '<div class="row"><button class="pixel-btn mode" data-mode="letters">字母拼</button>'+
+      '<button class="pixel-btn mode" data-mode="phonics">自然拼读</button></div>'+
+      '<button class="pixel-btn primary" id="begin">开始挖矿</button></div>'+
+      '<div class="card"><span class="minecart"></span> <span class="hint">宝石：首次无提示答对 · 普通矿石：订正或提示后答对</span></div>';
+    Array.prototype.forEach.call(view.querySelectorAll('.mode'),function(b){
+      b.classList.toggle('primary',b.getAttribute('data-mode')===mode);
+      b.addEventListener('click',function(){
+        mode=b.getAttribute('data-mode');state.store.settings.lastMode=mode;save();
+        Array.prototype.forEach.call(view.querySelectorAll('.mode'),function(x){x.classList.remove('primary');});
+        b.classList.add('primary');
+      });
+    });
+    view.querySelector('#begin').addEventListener('click',startRound);
+  }
+  function startRound(){
+    var r=state.store.settings.resume.spell;
+    if(r&&r.words&&r.words.length&&typeof r.idx==='number'&&r.idx>=0&&r.idx<r.words.length){
+      mode=r.mode==='phonics'?'phonics':'letters';
+      lang=r.lang==='en'?'en':'zh';
+      words=r.words.slice();idx=r.idx;
+      session=mergeSession(r.session);
+      wrongCount=r.wrongCount||0;hinted=!!r.hinted;sawAnswer=!!r.sawAnswer;
+      var w=word();
+      blocks=C.spellBlocks(w.word,mode).map(function(b,i){ return {id:i,text:b.text,type:b.type,tip:b.tip}; });
+      placed=(r.placed&&r.placed.length===blocks.length)?r.placed.slice():blocks.map(function(){return null;});
+      pool=(r.pool&&r.pool.length)?r.pool.slice():C.shuffle(blocks.map(function(b){return b.id;}),Date.now()%2147483647);
+      renderQuestion();
+      return;
+    }
+    words=C.pickWords(state.store,today(),5);
+    idx=0;session=C.newSpellSession();
+    ask();
+  }
+  function ask(){
+    var w=word();wrongCount=0;hinted=false;sawAnswer=false;
+    blocks=C.spellBlocks(w.word,mode).map(function(b,i){ return {id:i,text:b.text,type:b.type,tip:b.tip}; });
+    placed=blocks.map(function(){return null;});
+    pool=C.shuffle(blocks.map(function(b){return b.id;}),Date.now()%2147483647);
+    renderQuestion();
+  }
+  function renderQuestion(){
+    view.innerHTML='<div class="card" id="qc">'+
+      '<div class="row"><span class="stat">第 '+(idx+1)+'/5 题</span><span class="stat" id="chips"></span><span class="spacer"></span><span class="minecart" id="cart"></span></div>'+
+      '<h3>'+(lang==='zh'?'中文释义':'英文释义')+'</h3><div id="defText"></div>'+
+      '<button class="pixel-btn" id="langBtn" style="margin-top:8px"></button>'+
+      '<h3>填入方块</h3><div class="row" id="blanks"></div>'+
+      '<h3>待选方块</h3><div class="pool" data-pool id="pool"></div>'+
+      '<div class="row" style="margin-top:10px">'+
+      '<button class="pixel-btn" id="hintBtn">提示第一块</button>'+
+      '<button class="pixel-btn" id="answerBtn">看答案</button>'+
+      '<button class="pixel-btn" id="redoBtn">重做本题</button>'+
+      '<button class="pixel-btn" id="prevBtn">上一词</button></div>'+
+      '<button class="pixel-btn warn hidden" id="repairBtn" style="margin-top:8px">修好矿镐（+1）</button>'+
+      '</div>';
+    view.querySelector('#langBtn').addEventListener('click',function(){
+      lang=lang==='zh'?'en':'zh';state.store.settings.lastLang=lang;save();refresh();
+    });
+    view.querySelector('#hintBtn').addEventListener('click',doHint);
+    view.querySelector('#answerBtn').addEventListener('click',showAnswer);
+    view.querySelector('#redoBtn').addEventListener('click',redo);
+    view.querySelector('#prevBtn').addEventListener('click',prevWord);
+    view.querySelector('#repairBtn').addEventListener('click',function(){ session.durability=1;refresh(); });
+    refresh();
+  }
+  function place(id,slot){
+    if(slot<0){ slot=placed.indexOf(null);if(slot<0) return; }
+    var old=placed.indexOf(id);if(old>=0) placed[old]=null;
+    var pi=pool.indexOf(id);if(pi>=0) pool.splice(pi,1);
+    if(placed[slot]!=null){ var occ=placed[slot];placed[slot]=null;pool.push(occ); }
+    placed[slot]=id;
+    refresh();
+    if(placed.indexOf(null)<0){ setTimeout(check,350); }
+  }
+  function returnBlock(id){
+    var i=placed.indexOf(id);if(i>=0) placed[i]=null;
+    if(pool.indexOf(id)<0) pool.push(id);
+    refresh();
+  }
+  function redo(){
+    wrongCount=0;hinted=false;sawAnswer=false;
+    placed=blocks.map(function(){return null;});
+    pool=C.shuffle(blocks.map(function(b){return b.id;}),Date.now()%2147483647);
+    var ov=view.querySelector('#answerOverlay');if(ov) ov.remove();
+    refresh();
+  }
+  function prevWord(){ if(idx>0){ idx--; ask(); } }
+  function doHint(){
+    var w=word();
+    if(hinted||session.durability===0) return;
+    var first=C.firstBlockHint(w.word,mode);
+    var b=blocks.filter(function(x){return x.text===first;})[0];
+    if(!b) return;
+    hinted=true;C.markHint(state.store,w.word,today());save();
+    var pos=placed.indexOf(b.id);
+    if(pos>=0){ placed[pos]=null;pool.push(b.id); }
+    if(placed[0]!=null){ var occ=placed[0];placed[0]=null;pool.push(occ); }
+    placed[0]=b.id;
+    var pi=pool.indexOf(b.id);if(pi>=0) pool.splice(pi,1);
+    refresh();
+  }
+  function showAnswer(){
+    if(view.querySelector('#answerOverlay')) return;
+    var w=word();sawAnswer=true;C.markHint(state.store,w.word,today());save();
+    var overlay=document.createElement('div');overlay.className='card';overlay.id='answerOverlay';
+    overlay.innerHTML='<h3>答案：'+w.word+'</h3><button class="pixel-btn" id="collapseAnswer">收起并重新打乱</button>';
+    view.appendChild(overlay);
+    overlay.querySelector('#collapseAnswer').addEventListener('click',function(){
+      overlay.remove();placed=blocks.map(function(){return null;});
+      pool=C.shuffle(blocks.map(function(b){return b.id;}),Date.now()%2147483647);
+      wrongCount=0;refresh();
+    });
+  }
+  function check(){
+    var w=word();
+    if(session.durability===0){ say('先修好矿镐再继续');return; }
+    var texts=placed.map(function(id){ return id==null?'':blockById(id).text; });
+    if(texts.indexOf('')>=0){ say('先把空格填满再检查');return; }
+    var res=C.checkSpell(texts,w.word,mode);
+    if(res.correct){
+      var outcome={correct:true,firstTry:wrongCount===0&&!hinted&&!sawAnswer,hinted:hinted,sawAnswer:sawAnswer,wrongCount:wrongCount,game:'spell'};
+      var d=C.resolveOutcome(outcome);
+      C.applySpellDecision(session,d,w.word);
+      addScore(d.currency);
+      C.applyOutcome(state.store,w.word,{correct:true,firstTry:outcome.firstTry,hinted:hinted,sawAnswer:sawAnswer,wrongCount:0},today());
+      save();showSuccess(w,d);
+      return;
+    }
+    wrongCount++;
+    var wrongDecision=C.resolveOutcome({correct:false,firstTry:false,hinted:hinted,sawAnswer:false,wrongCount:1,game:'spell'});
+    session.durability=Math.max(0,session.durability+wrongDecision.durabilityDelta);
+    C.applyOutcome(state.store,w.word,{correct:false,firstTry:false,hinted:hinted,sawAnswer:false,wrongCount:1},today());save();
+    var card=view.querySelector('#qc');if(card) card.classList.add('cracked');
+    res.wrong.forEach(function(i){
+      var el=view.querySelector('[data-slot="'+i+'"]')||view.querySelector('[data-return="'+placed[i]+'"]');
+      if(el) el.classList.add('shake');
+    });
+    say('有错位方块，已扣 1 格耐久；已填内容保留');
+    if(window.SoundFX) window.SoundFX.play('bad');
+    setTimeout(refresh,450);
+  }
+  function showSuccess(w,d){
+    var tips=mode==='phonics'?w.chunks.map(function(c){return '<div class="hint">'+c.text+' → '+c.tip+'</div>';}).join(''):'';
+    var card=view.querySelector('#qc');if(card) card.classList.add('cracked');
+    window.SharedUI.flyReward(d.currency,view.querySelector('#cart'));
+    if(window.SoundFX){ window.SoundFX.play('good');window.SoundFX.play('reward'); }
+    var panel=document.createElement('div');panel.className='card';panel.id='successPanel';
+    panel.innerHTML='<h3>挖到啦：'+w.word+'</h3>'+
+      '<div class="row"><button class="pixel-btn" id="pronBtn">听发音</button><span class="stat">'+(d.currency==='gem'?'宝石 +1':'普通矿石 +1')+'</span></div>'+
+      tips+'<button class="pixel-btn primary" id="nextBtn" style="margin-top:10px">'+(idx===4?'查看结算':'下一题')+'</button>';
+    view.appendChild(panel);
+    panel.querySelector('#pronBtn').addEventListener('click',function(){ if(!window.SharedUI.speak(w.word)) say('当前浏览器不支持英文发音'); });
+    panel.querySelector('#nextBtn').addEventListener('click',next);
+    Array.prototype.forEach.call(view.querySelectorAll('button'),function(b){ if(b.id!=='nextBtn'&&b.id!=='pronBtn') b.disabled=true; });
+  }
+  function next(){ idx++;if(idx>=words.length){ settle();return; } ask(); }
+  function settle(){
+    state.store.settings.resume.spell=null;save();
+    restartBtn.classList.remove('hidden');
+    view.innerHTML='<div class="card"><h2>本局结算</h2>'+
+      '<div><span class="stat">宝石 '+session.gems+'</span><span class="stat">普通矿石 '+session.ore+'</span></div>'+
+      '<h3>一次拼对</h3><div>'+(session.mastered.length?session.mastered.join('、'):'无')+'</div>'+
+      '<h3>下次再练</h3><div>'+(session.review.length?session.review.join('、'):'无')+'</div>'+
+      '<div class="row" style="margin-top:12px"><button class="pixel-btn primary" id="again">再玩一次</button>'+
+      '<button class="pixel-btn" id="backHome">返回首页</button></div></div>';
+    view.querySelector('#again').addEventListener('click',startRound);
+    view.querySelector('#backHome').addEventListener('click',home);
+  }
+  setup();
+};
+})();
+</script>
+
+<script>
+(function(){
+'use strict';
+var ctx=null,bgmTimer=null,bgmOn=false,step=0;
+var MELODY=[523,659,784,659,440,523,659,523,587,698,880,698,523,659,784,988];
+function ac(){
+  var AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC) return null;
+  if(!ctx) ctx=new AC();
+  if(ctx.state==='suspended') ctx.resume();
+  return ctx;
+}
+function tone(freq,dur,type,gain,delay){
+  var c=ac();if(!c) return;
+  var o=c.createOscillator(),g=c.createGain();
+  o.type=type||'square';o.frequency.value=freq;
+  var t=c.currentTime+(delay||0);
+  g.gain.setValueAtTime(gain||0.05,t);
+  g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+  o.connect(g);g.connect(c.destination);
+  o.start(t);o.stop(t+dur+0.02);
+}
+function bgmTick(){
+  var f=MELODY[step%MELODY.length];
+  tone(f,0.18,'square',0.004);
+  if(step%2===0) tone(f/2,0.32,'triangle',0.0025);
+  step++;
+}
+function startBgm(){ if(!ac()||bgmTimer) return; bgmOn=true; bgmTimer=setInterval(bgmTick,230); }
+function stopBgm(){ if(bgmTimer){ clearInterval(bgmTimer);bgmTimer=null; } bgmOn=false; }
+window.SoundFX={
+  unlock:function(){ ac(); try{ window.speechSynthesis&&window.speechSynthesis.getVoices(); }catch(e){} },
+  play:function(name){
+    if(!ac()) return;
+    if(name==='click') tone(880,0.06,'square',0.035);
+    else if(name==='place'){ tone(660,0.07,'square',0.045); tone(990,0.08,'square',0.028,0.06); }
+    else if(name==='bad'){ tone(220,0.15,'sawtooth',0.05); tone(160,0.2,'sawtooth',0.05,0.12); }
+    else if(name==='good'){ tone(523,0.12,'square',0.05); tone(659,0.12,'square',0.05,0.1); tone(784,0.22,'square',0.05,0.2); }
+    else if(name==='reward'){ tone(1047,0.1,'square',0.04); tone(1319,0.16,'square',0.04,0.08); }
+  },
+  bgm:{ start:startBgm, stop:stopBgm,
+    toggle:function(){ if(bgmOn){ stopBgm();return false; } startBgm(); return bgmOn; },
+    isOn:function(){ return bgmOn; } }
+};
+})();
+</script>
+
+<script>
+(function(){
+'use strict';
+var C=window.EnglishMineCore;
+
+window.crosswordEntry=function(app,home,save,view,restartBtn,notice){
+  var state=app.state;
+  var group=1,grid,cells,entries,current=0,lang='zh';
+  var letters={},locked={},hinted={},sawAnswer={},wrongCounts={},done={};
+  var session=C.newSpellSession(),suppressFocusSelect=false;
+
+  function say(msg){ notice.textContent=msg;notice.classList.remove('hidden');setTimeout(function(){notice.classList.add('hidden');},1800); }
+  function today(){ return C.todayString(new Date()); }
+  function entry(){ return entries[current]; }
+  function keys(){ return C.entryCells(entry()); }
+  function clueFor(e){ var w=C.WORDS.filter(function(x){return x.word===e.word;})[0]; return w?(lang==='zh'?w.zh:w.en):''; }
+  function chipHtml(){ return window.SharedUI.durabilityChips(session.durability); }
+  function addScore(kind){
+    var sc=state.store.settings.score;
+    if(kind==='gem') sc.gems=(sc.gems||0)+1;
+    else if(kind==='ore') sc.ore=(sc.ore||0)+1;
+    else if(kind==='copper') sc.copper=(sc.copper||0)+1;
+  }
+  function mergeSession(r){
+    var s=C.newSpellSession();
+    if(r&&typeof r==='object'){
+      if(typeof r.durability==='number'&&isFinite(r.durability)) s.durability=Math.min(3,Math.max(0,r.durability));
+      if(typeof r.gems==='number') s.gems=r.gems;
+      if(typeof r.ore==='number') s.ore=r.ore;
+      if(typeof r.copper==='number') s.copper=r.copper;
+      if(Array.isArray(r.mastered)) s.mastered=r.mastered.slice();
+      if(Array.isArray(r.review)) s.review=r.review.slice();
+    }
+    return s;
+  }
+  function snap(){
+    state.store.settings.resume.crossword={group:group,current:current,lang:lang,
+      letters:letters,locked:locked,hinted:hinted,sawAnswer:sawAnswer,
+      wrongCounts:wrongCounts,done:done,session:session};
+    save();
+  }
+
+  function setup(){
+    state.game='crossword';restartBtn.classList.remove('hidden');
+    view.innerHTML='<div class="card"><h2>方块填字矿洞</h2><p class="hint">每组布局固定，方便演示。选择一组开始。</p>'+
+      '<div class="row"><button class="pixel-btn group primary" data-group="1">第 1 组</button><button class="pixel-btn group" data-group="2">第 2 组</button></div>'+
+      '<button class="pixel-btn primary" id="begin" style="margin-top:10px">开始挖矿</button></div>'+
+      '<div class="card"><span class="minecart"></span> <span class="hint">交叉字母算自然线索，不算提示。</span></div>';
+    Array.prototype.forEach.call(view.querySelectorAll('.group'),function(b){
+      b.addEventListener('click',function(){
+        group=+b.getAttribute('data-group');
+        Array.prototype.forEach.call(view.querySelectorAll('.group'),function(x){x.classList.remove('primary');});
+        b.classList.add('primary');
+      });
+    });
+    view.querySelector('#begin').addEventListener('click',startRound);
+  }
+  function startRound(){
+    var r=state.store.settings.resume.crossword;
+    if(r&&r.group&&C.GRIDS[r.group]){
+      group=r.group;
+      grid=C.GRIDS[group];cells=C.gridCells(grid);entries=grid.entries;
+      letters=r.letters||{};locked=r.locked||{};hinted=r.hinted||{};sawAnswer=r.sawAnswer||{};
+      wrongCounts=r.wrongCounts||{};done=r.done||{};
+      current=(typeof r.current==='number'&&r.current>=0&&r.current<entries.length)?r.current:0;
+      lang=r.lang==='en'?'en':'zh';
+      session=mergeSession(r.session);
+      render();
+      return;
+    }
+    grid=C.GRIDS[group];cells=C.gridCells(grid);entries=grid.entries;
+    letters={};locked={};hinted={};sawAnswer={};wrongCounts={};done={};
+    current=0;session=C.newSpellSession();
+    render();
+  }
+  function render(){
+    var g='<div class="cw-grid" style="grid-template-columns:repeat('+grid.cols+',38px)">';
+    for(var r=0;r<grid.rows;r++){
+      for(var c=0;c<grid.cols;c++){
+        var k=r+','+c,cell=cells[k];
+        if(!cell){ g+='<div class="cw-empty"></div>';continue; }
+        g+='<div class="cw-cell" data-key="'+k+'"><span class="num">'+(cell.number||'')+'</span>'+
+           '<input maxlength="1" inputmode="text" autocomplete="off" data-key="'+k+'" aria-label="第'+(cell.number||'')+'格"></div>';
+      }
+    }
+    g+='</div>';
+    var clues=entries.map(function(e,i){ return {e:e,i:i}; }).sort(function(a,b){ return a.e.number-b.e.number; }).map(function(item){
+      return '<div class="clue" data-index="'+item.i+'">'+item.e.number+'. '+(item.e.dir==='across'?'横':'竖')+' · '+clueFor(item.e)+'</div>';
+    }).join('');
+    view.innerHTML='<div class="card" id="cqc">'+
+      '<div class="row"><span class="stat">第 '+(current+1)+'/5 词</span><span class="stat" id="cwChips"></span><span class="spacer"></span><span class="minecart" id="cart"></span></div>'+
+      g+'<div id="clues">'+clues+'</div>'+
+      '<div class="row" style="margin-top:10px">'+
+      '<button class="pixel-btn" id="cwLangBtn">切换'+(lang==='zh'?'英文':'中文')+'线索</button>'+
+      '<button class="pixel-btn" id="cwHintBtn">揭开一个字母</button>'+
+      '<button class="pixel-btn" id="cwAnswerBtn">看答案</button>'+
+      '<button class="pixel-btn" id="cwRedoBtn">重做本词</button>'+
+      '<button class="pixel-btn" id="cwPrevBtn">上一个词</button></div>'+
+      '<button class="pixel-btn warn hidden" id="cwRepairBtn" style="margin-top:8px">修好矿镐（+1）</button>'+
+      '</div>';
+    view.querySelector('#cwLangBtn').addEventListener('click',function(){ lang=lang==='zh'?'en':'zh';render(); });
+    view.querySelector('#cwHintBtn').addEventListener('click',hintWord);
+    view.querySelector('#cwAnswerBtn').addEventListener('click',showAnswer);
+    view.querySelector('#cwRedoBtn').addEventListener('click',redoWord);
+    view.querySelector('#cwPrevBtn').addEventListener('click',prevWord);
+    view.querySelector('#cwRepairBtn').addEventListener('click',function(){ session.durability=1;refresh(); });
+    Array.prototype.forEach.call(view.querySelectorAll('.clue'),function(el){
+      el.addEventListener('click',function(){
+        var idx=+el.getAttribute('data-index');
+        if(done[entry().word]||done[entries[idx].word]) return;
+        current=idx;refresh();
+      });
+    });
+    Array.prototype.forEach.call(view.querySelectorAll('.cw-cell input'),function(input){
+      input.addEventListener('input',function(){ onInput(input); });
+      input.addEventListener('focus',function(){
+        if(suppressFocusSelect) return;
+        var k=input.getAttribute('data-key');
+        var candidates=entries.map(function(e,i){ return C.entryCells(e).indexOf(k)>=0?i:-1; }).filter(function(i){ return i>=0; });
+        if(!candidates.length) return;
+        var pos=candidates.indexOf(current);
+        current=pos<0?candidates[0]:candidates[(pos+1)%candidates.length];
+        refresh();
+      });
+    });
+    refresh();
+  }
+  function refresh(){
+    var ks=keys();
+    Array.prototype.forEach.call(view.querySelectorAll('.cw-cell'),function(el){
+      var k=el.getAttribute('data-key'),input=el.querySelector('input');
+      input.value=letters[k]||'';input.readOnly=!!locked[k];input.disabled=session.durability===0;
+      el.classList.toggle('sel',ks.indexOf(k)>=0);
+      el.classList.toggle('locked',!!locked[k]);
+    });
+    Array.prototype.forEach.call(view.querySelectorAll('.clue'),function(el){ el.classList.toggle('active',+el.getAttribute('data-index')===current); });
+    var chips=view.querySelector('#cwChips');if(chips) chips.innerHTML=chipHtml();
+    var finished=!!done[entry().word];
+    var hint=view.querySelector('#cwHintBtn');if(hint) hint.disabled=finished||session.durability===0;
+    var ans=view.querySelector('#cwAnswerBtn');if(ans) ans.disabled=finished||((wrongCounts[entry().word]||0)<2&&!hinted[entry().word])||session.durability===0;
+    var rep=view.querySelector('#cwRepairBtn');if(rep) rep.classList.toggle('hidden',session.durability!==0);
+    var redo=view.querySelector('#cwRedoBtn');if(redo) redo.disabled=finished||session.durability===0;
+    var prev=view.querySelector('#cwPrevBtn');if(prev) prev.disabled=current===0||session.durability===0;
+    snap();
+  }
+  function onInput(input){
+    var k=input.getAttribute('data-key');
+    if(locked[k]) { input.value=letters[k]||'';return; }
+    var v=(input.value||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,1);
+    input.value=v;
+    if(v) letters[k]=v;else delete letters[k];
+    if(v&&window.SoundFX) window.SoundFX.play('place');
+    var idx=keys().indexOf(k);
+    if(idx>=0){
+      var next=C.advanceCell(entry(),idx,letters);
+      if(next>=0){
+        var nk=keys()[next],ni=view.querySelector('.cw-cell input[data-key="'+nk+'"]');
+        if(ni&&!locked[nk]){ suppressFocusSelect=true;ni.focus();suppressFocusSelect=false; }
+      }
+    }
+    var ks=keys(),full=true;
+    for(var i=0;i<ks.length;i++){ if(!letters[ks[i]]){ full=false;break; } }
+    if(full){ setTimeout(checkWord,300); }
+  }
+  function checkWord(){
+    var e=entry(),w=e.word;
+    if(done[w]) return;
+    if(session.durability===0){ say('先修好矿镐再继续');return; }
+    var res=C.checkEntry(letters,e);
+    if(res.filled<C.entryCells(e).length){ say('先把这个词填满再检查');return; }
+    if(res.correct){
+      var out={correct:true,firstTry:(wrongCounts[w]||0)===0&&!hinted[w]&&!sawAnswer[w],hinted:!!hinted[w],sawAnswer:!!sawAnswer[w],wrongCount:wrongCounts[w]||0,game:'crossword'};
+      var d=C.resolveOutcome(out);
+      C.applySpellDecision(session,d,w);
+      addScore(d.currency);
+      C.entryCells(e).forEach(function(k,i){ letters[k]=w[i];locked[k]=true; });
+      C.applyOutcome(state.store,w,{correct:true,firstTry:out.firstTry,hinted:out.hinted,sawAnswer:out.sawAnswer,wrongCount:0},today());save();
+      done[w]={wrongCount:wrongCounts[w]||0,hinted:!!hinted[w],sawAnswer:!!sawAnswer[w],classification:d.classification};
+      refresh();
+      var card=view.querySelector('#cqc');if(card) card.classList.add('cracked');
+      window.SharedUI.flyReward(d.currency,view.querySelector('#cart'));
+      if(window.SoundFX){ window.SoundFX.play('good');window.SoundFX.play('reward'); }
+      showWordDone(w,d.currency);
+      return;
+    }
+    wrongCounts[w]=(wrongCounts[w]||0)+1;
+    var dec=C.resolveOutcome({correct:false,firstTry:false,hinted:!!hinted[w],sawAnswer:false,wrongCount:1,game:'crossword'});
+    session.durability=Math.max(0,session.durability+dec.durabilityDelta);
+    C.applyOutcome(state.store,w,{correct:false,firstTry:false,hinted:!!hinted[w],sawAnswer:false,wrongCount:1},today());save();
+    res.wrong.forEach(function(k){ var el=view.querySelector('.cw-cell[data-key="'+k+'"]');if(el) el.classList.add('shake'); });
+    say('这个词还有错位字母，已扣 1 格耐久；字母保留');
+    if(window.SoundFX) window.SoundFX.play('bad');
+    setTimeout(refresh,400);
+  }
+  function hintWord(){
+    if(session.durability===0) return;
+    var e=entry(),ks=C.entryCells(e),target=-1;
+    for(var i=0;i<ks.length;i++){ if(!locked[ks[i]]&&!letters[ks[i]]){ target=i;break; } }
+    if(target<0){ say('这个词已经没有可揭开的空格');return; }
+    letters[ks[target]]=e.word[target];hinted[e.word]=true;
+    C.markHint(state.store,e.word,today());save();refresh();
+  }
+  function showAnswer(){
+    if(view.querySelector('#cwAnswerOverlay')) return;
+    var e=entry(),ks=C.entryCells(e);
+    sawAnswer[e.word]=true;C.markHint(state.store,e.word,today());save();
+    ks.forEach(function(k,i){ if(!locked[k]) letters[k]=e.word[i]; });
+    refresh();
+    var ov=document.createElement('div');ov.className='card';ov.id='cwAnswerOverlay';
+    ov.innerHTML='<h3>答案：'+e.word+'</h3><button class="pixel-btn" id="cwCollapse">收起并清空未锁定格</button>';
+    view.appendChild(ov);
+    ov.querySelector('#cwCollapse').addEventListener('click',function(){
+      ov.remove();
+      letters=C.clearUnlocked(letters,locked,ks);
+      refresh();
+    });
+  }
+  function showWordDone(w,currency){
+    var panel=document.createElement('div');panel.className='card';panel.id='cwDone';
+    panel.innerHTML='<h3>挖到：'+w+'</h3><span class="stat">'+(currency==='gem'?'宝石 +1':'普通矿石 +1')+'</span>'+
+      '<button class="pixel-btn primary" id="cwNext" style="margin-top:10px">'+(current===4?'查看结算':'下一个词')+'</button>';
+    view.appendChild(panel);
+    panel.querySelector('#cwNext').addEventListener('click',nextWord);
+    Array.prototype.forEach.call(view.querySelectorAll('button'),function(b){ if(b.id!=='cwNext') b.disabled=true; });
+  }
+  function redoWord(){
+    var e=entry();
+    C.entryCells(e).forEach(function(k){ if(!locked[k]) delete letters[k]; });
+    wrongCounts[e.word]=0;hinted[e.word]=false;sawAnswer[e.word]=false;
+    var ov=view.querySelector('#cwAnswerOverlay');if(ov) ov.remove();
+    refresh();
+  }
+  function prevWord(){
+    if(current>0){
+      var ov=view.querySelector('#cwAnswerOverlay');if(ov) ov.remove();
+      current--;render();
+    }
+  }
+  function nextWord(){
+    current++;if(current>=entries.length){ settle();return; }
+    var ov=view.querySelector('#cwAnswerOverlay');if(ov) ov.remove();
+    render();
+  }
+  function settle(){
+    state.store.settings.resume.crossword=null;save();
+    restartBtn.classList.remove('hidden');
+    var mastered=session.mastered.join('、')||'无';
+    var weak=session.review.map(function(w){
+      var r=done[w]||{};
+      return w+'（错'+(r.wrongCount||0)+'次'+(r.hinted?'，用过提示':'')+(r.sawAnswer?'，看过答案':'')+'）';
+    }).join('、')||'无';
+    view.innerHTML='<div class="card"><h2>本局结算</h2>'+
+      '<div><span class="stat">宝石 '+session.gems+'</span><span class="stat">普通矿石 '+session.ore+'</span></div>'+
+      '<h3>已熟练</h3><div>'+mastered+'</div><h3>还要加强</h3><div>'+weak+'</div>'+
+      '<div class="row" style="margin-top:12px"><button class="pixel-btn primary" id="cwAgain">再玩一次</button>'+
+      '<button class="pixel-btn" id="cwHome">返回首页</button></div></div>';
+    view.querySelector('#cwAgain').addEventListener('click',startRound);
+    view.querySelector('#cwHome').addEventListener('click',home);
+  }
+  setup();
+};
+})();
+</script>
+
+<script>
+(function(){
+'use strict';
+var C=window.EnglishMineCore;
+
+window.dialogueEntry=function(app,home,save,view,restartBtn,notice){
+  var state=app.state;
+  var group=1,words=[],idx=0,scene,blocks=[],pool=[],placed=[];
+  var wrongCount=0,hinted=false,sawDemo=false,session=C.newSpellSession(),logs=[];
+  function addScore(kind){
+    var sc=state.store.settings.score;
+    if(kind==='gem') sc.gems=(sc.gems||0)+1;
+    else if(kind==='ore') sc.ore=(sc.ore||0)+1;
+    else if(kind==='copper') sc.copper=(sc.copper||0)+1;
+  }
+  function mergeSession(r){
+    var s=C.newSpellSession();
+    if(r&&typeof r==='object'){
+      if(typeof r.durability==='number'&&isFinite(r.durability)) s.durability=Math.min(3,Math.max(0,r.durability));
+      if(typeof r.gems==='number') s.gems=r.gems;
+      if(typeof r.ore==='number') s.ore=r.ore;
+      if(typeof r.copper==='number') s.copper=r.copper;
+      if(Array.isArray(r.mastered)) s.mastered=r.mastered.slice();
+      if(Array.isArray(r.review)) s.review=r.review.slice();
+    }
+    return s;
+  }
+  function snap(){
+    state.store.settings.resume.dialogue={group:group,words:words.slice(),idx:idx,sceneId:scene?scene.id:'',
+      session:session,wrongCount:wrongCount,hinted:hinted,sawDemo:sawDemo,
+      placed:placed.slice(),pool:pool.slice(),logs:logs.slice()};
+    save();
+  }
+
+  function say(msg){ notice.textContent=msg;notice.classList.remove('hidden');setTimeout(function(){notice.classList.add('hidden');},1800); }
+  function today(){ return C.todayString(new Date()); }
+  function blockById(id){ return blocks.filter(function(b){return b.id===id;})[0]; }
+  function slotsHtml(){
+    return placed.map(function(id,i){
+      if(id==null) return '<button class="token-slot" data-slot="'+i+'">?</button>';
+      return '<button class="token-slot filled" data-return="'+id+'" data-slot="'+i+'">'+blockById(id).text+'</button>';
+    }).join('');
+  }
+  function poolHtml(){
+    return pool.map(function(id){
+      var b=blockById(id);
+      return '<button class="token" data-id="'+id+'" data-type="token">'+b.text+'</button>';
+    }).join('');
+  }
+  function attachTokens(){
+    Array.prototype.forEach.call(view.querySelectorAll('[data-id]'),function(el){
+      var id=+el.getAttribute('data-id');el.disabled=session.durability===0;
+      window.SharedUI.enableDrag(el,id,function(){ place(id,-1); },function(slot){ if(slot>=0) place(id,slot); });
+    });
+    Array.prototype.forEach.call(view.querySelectorAll('[data-return]'),function(el){
+      var id=+el.getAttribute('data-return');el.disabled=session.durability===0;
+      window.SharedUI.enableDrag(el,id,function(){ returnBlock(id); },function(slot){ if(slot<0) returnBlock(id); else place(id,slot); });
+    });
+  }
+  function refresh(){
+    var slots=view.querySelector('#dlgSlots');if(slots) slots.innerHTML=slotsHtml();
+    var poolEl=view.querySelector('#dlgPool');if(poolEl) poolEl.innerHTML=poolHtml();
+    var lights=view.querySelector('#dlgLights');if(lights) lights.innerHTML=window.SharedUI.durabilityChips(session.durability);
+    var hint=view.querySelector('#dlgHintBtn');if(hint) hint.disabled=session.durability===0||hinted;
+    var demo=view.querySelector('#dlgDemoBtn');if(demo) demo.disabled=(wrongCount<2&&!hinted)||session.durability===0;
+    var check=view.querySelector('#dlgCheckBtn');if(check) check.disabled=session.durability===0;
+    var relight=view.querySelector('#dlgRelightBtn');if(relight) relight.classList.toggle('hidden',session.durability!==0);
+    var prev=view.querySelector('#dlgPrevBtn');if(prev) prev.disabled=idx===0||session.durability===0;
+    attachTokens();
+    snap();
+  }
+
+  function setup(){
+    state.game='dialogue';restartBtn.classList.remove('hidden');
+    view.innerHTML='<div class="card"><h2>方块小镇·对话接龙</h2><p class="hint">每组 5 题按顺序，重玩轮换场景。</p>'+
+      '<div class="row"><button class="pixel-btn group primary" data-group="1">第 1 组</button>'+
+      '<button class="pixel-btn group" data-group="2">第 2 组</button></div>'+
+      '<button class="pixel-btn primary" id="begin" style="margin-top:10px">开始小镇之旅</button></div>'+
+      '<div class="card"><span class="minecart"></span> <span class="hint">首次无提示用对得宝石，订正或看示范后得铜币。</span></div>';
+    Array.prototype.forEach.call(view.querySelectorAll('.group'),function(b){
+      b.addEventListener('click',function(){
+        group=+b.getAttribute('data-group');
+        Array.prototype.forEach.call(view.querySelectorAll('.group'),function(x){x.classList.remove('primary');});
+        b.classList.add('primary');
+      });
+    });
+    view.querySelector('#begin').addEventListener('click',startRound);
+  }
+  function startRound(){
+    var r=state.store.settings.resume.dialogue;
+    if(r&&r.words&&r.words.length&&typeof r.idx==='number'&&r.idx>=0&&r.idx<r.words.length){
+      group=r.group||group;words=r.words.slice();idx=r.idx;
+      logs=Array.isArray(r.logs)?r.logs.slice():[];
+      session=mergeSession(r.session);
+      wrongCount=r.wrongCount||0;hinted=!!r.hinted;sawDemo=!!r.sawDemo;
+      var hit=C.DIALOGUE_SCENES.filter(function(s){return s.id===r.sceneId;});
+      scene=hit.length?hit[0]:C.getScene(words[idx],0);
+      var list=C.sceneBlocks(scene);
+      blocks=list.map(function(b,i){ return {id:i,text:b.text}; });
+      placed=(r.placed&&r.placed.length===blocks.length)?r.placed.slice():blocks.map(function(){return null;});
+      pool=(r.pool&&r.pool.length)?r.pool.slice():C.shuffle(blocks.map(function(b){return b.id;}),Date.now()%2147483647);
+      renderQuestion();
+      return;
+    }
+    words=C.GROUPS[group].slice();idx=0;session=C.newSpellSession();logs=[];
+    ask();
+  }
+  function ask(){
+    var w=words[idx];
+    var plays=state.store.settings.scenePlays[w]||0;
+    scene=C.getScene(w,plays);
+    state.store.settings.scenePlays[w]=plays+1;save();
+    wrongCount=0;hinted=false;sawDemo=false;
+    var list=C.sceneBlocks(scene);
+    blocks=list.map(function(b,i){ return {id:i,text:b.text}; });
+    placed=blocks.map(function(){return null;});
+    pool=C.shuffle(blocks.map(function(b){return b.id;}),Date.now()%2147483647);
+    renderQuestion();
+  }
+  function renderQuestion(){
+    view.innerHTML='<div class="card" id="dlgCard">'+
+      '<div class="row"><span class="stat">第 '+(idx+1)+'/5 题</span><span class="stat" id="dlgLights"></span><span class="spacer"></span><span class="minecart"></span></div>'+
+      '<h3>'+scene.zh+'</h3><div class="dialogue-line">'+scene.opening+'</div>'+
+      '<h3>拼出你的接话</h3><div class="row" id="dlgSlots"></div>'+
+      '<h3>词块</h3><div class="pool" data-pool id="dlgPool"></div>'+
+      '<div class="row" style="margin-top:10px">'+
+      '<button class="pixel-btn" id="dlgHintBtn">给点提示</button>'+
+      '<button class="pixel-btn" id="dlgDemoBtn">看示范</button>'+
+      '<button class="pixel-btn primary" id="dlgCheckBtn">检查这句话</button>'+
+      '<button class="pixel-btn" id="dlgRedoBtn">重做本题</button>'+
+      '<button class="pixel-btn" id="dlgPrevBtn">上一词</button></div>'+
+      '<button class="pixel-btn warn hidden" id="dlgRelightBtn" style="margin-top:8px">重新点灯（+1）</button>'+
+      '</div>';
+    view.querySelector('#dlgHintBtn').addEventListener('click',doHint);
+    view.querySelector('#dlgDemoBtn').addEventListener('click',showDemo);
+    view.querySelector('#dlgCheckBtn').addEventListener('click',check);
+    view.querySelector('#dlgRedoBtn').addEventListener('click',redo);
+    view.querySelector('#dlgPrevBtn').addEventListener('click',prevWord);
+    view.querySelector('#dlgRelightBtn').addEventListener('click',function(){ session.durability=1;refresh(); });
+    refresh();
+  }
+  function place(id,slot){
+    if(slot<0){ slot=placed.indexOf(null);if(slot<0) return; }
+    var old=placed.indexOf(id);if(old>=0) placed[old]=null;
+    var pi=pool.indexOf(id);if(pi>=0) pool.splice(pi,1);
+    if(placed[slot]!=null){ var occ=placed[slot];placed[slot]=null;pool.push(occ); }
+    placed[slot]=id;refresh();
+    if(placed.indexOf(null)<0){ setTimeout(check,350); }
+  }
+  function returnBlock(id){
+    var i=placed.indexOf(id);if(i>=0) placed[i]=null;
+    if(pool.indexOf(id)<0) pool.push(id);refresh();
+  }
+  function redo(){
+    wrongCount=0;hinted=false;sawDemo=false;
+    placed=blocks.map(function(){return null;});
+    pool=C.shuffle(blocks.map(function(b){return b.id;}),Date.now()%2147483647);
+    var ov=view.querySelector('#dlgDemoOverlay');if(ov) ov.remove();
+    refresh();
+  }
+  function prevWord(){ if(idx>0){ idx--; ask(); } }
+  function doHint(){
+    if(hinted||session.durability===0) return;
+    hinted=true;C.markHint(state.store,scene.word,today());save();
+    say(scene.hint);
+  }
+  function showDemo(){
+    if(view.querySelector('#dlgDemoOverlay')) return;
+    sawDemo=true;C.markHint(state.store,scene.word,today());save();
+    var ov=document.createElement('div');ov.className='card';ov.id='dlgDemoOverlay';
+    ov.innerHTML='<h3>示范接话</h3><div>'+scene.acceptedOrders[0].join(' ')+'</div>'+
+      '<button class="pixel-btn" id="dlgCollapseDemo" style="margin-top:8px">收起，自己再拼一次</button>';
+    view.appendChild(ov);
+    ov.querySelector('#dlgCollapseDemo').addEventListener('click',function(){
+      ov.remove();placed=blocks.map(function(){return null;});
+      pool=C.shuffle(blocks.map(function(b){return b.id;}),Date.now()%2147483647);
+      wrongCount=0;refresh();
+    });
+  }
+  function check(){
+    if(view.querySelector('#dlgDemoOverlay')){ say('先收起示范，自己再拼一次');return; }
+    if(session.durability===0){ say('先重新点灯再继续');return; }
+    var texts=placed.map(function(id){ return id==null?'':blockById(id).text; });
+    var unfilled=texts.indexOf('')>=0;
+    var res=unfilled?{correct:false}:C.checkTokens(texts,scene);
+    if(res.correct){
+      var outcome={correct:true,firstTry:wrongCount===0&&!hinted&&!sawDemo,hinted:hinted,sawDemo:sawDemo,sawAnswer:sawDemo,wrongCount:wrongCount,game:'dialogue'};
+      var d=C.resolveOutcome(outcome);
+      C.applySpellDecision(session,d,scene.word);
+      addScore(d.currency);
+      C.applyOutcome(state.store,scene.word,{correct:true,firstTry:outcome.firstTry,hinted:hinted,sawDemo:sawDemo,sawAnswer:sawDemo,wrongCount:0},today());save();
+      logs.push({word:scene.word,opening:scene.opening,line:texts.join(' '),reply:scene.reply,action:scene.action,firstTry:outcome.firstTry,currency:d.currency});
+      showCorrect(texts.join(' '),d.currency);
+      return;
+    }
+    wrongCount++;
+    var dec=C.resolveOutcome({correct:false,firstTry:false,hinted:hinted,sawDemo:sawDemo,sawAnswer:sawDemo,wrongCount:1,game:'dialogue'});
+    session.durability=Math.max(0,session.durability+dec.durabilityDelta);
+    C.applyOutcome(state.store,scene.word,{correct:false,firstTry:false,hinted:hinted,sawDemo:sawDemo,sawAnswer:sawDemo,wrongCount:1},today());save();
+    say((unfilled?'还没放完所有词块，':'')+'这句话还不对：'+scene.hint+'（已扣 1 格任务灯）');
+    if(window.SoundFX) window.SoundFX.play('bad');
+    refresh();
+  }
+  function showCorrect(line,currency){
+    var card=view.querySelector('#dlgCard');if(card) card.classList.add('cracked');
+    window.SharedUI.flyReward(currency,view.querySelector('.minecart'));
+    if(window.SoundFX){ window.SoundFX.play('good');window.SoundFX.play('reward'); }
+    var panel=document.createElement('div');panel.className='card';panel.id='dlgDone';
+    panel.innerHTML='<h3>对话完成：'+scene.word+'</h3>'+
+      '<div class="dialogue-line">'+scene.opening+'</div>'+
+      '<div class="dialogue-line">'+line+'</div>'+
+      '<div class="dialogue-line">'+scene.reply+'<br><span class="hint">'+scene.action+'</span></div>'+
+      '<div class="actor '+(/挥手|招手|欢呼/.test(scene.action)?'wave':'')+'" id="dlgActor"></div>'+
+      '<div class="row" style="margin-top:8px"><button class="pixel-btn" id="dlgListen">听英文回应</button>'+
+      '<span class="stat">'+(currency==='gem'?'宝石 +1':'铜币 +1')+'</span></div>'+
+      '<button class="pixel-btn primary" id="dlgNext" style="margin-top:10px">'+(idx===4?'查看结算':'下一题')+'</button>';
+    view.appendChild(panel);
+    panel.querySelector('#dlgListen').addEventListener('click',function(){ if(!window.SharedUI.speak(scene.reply)) say('当前浏览器不支持英文发音'); });
+    panel.querySelector('#dlgNext').addEventListener('click',next);
+    Array.prototype.forEach.call(view.querySelectorAll('button'),function(b){ if(b.id!=='dlgNext'&&b.id!=='dlgListen') b.disabled=true; });
+  }
+  function next(){ idx++;if(idx>=words.length){ settle();return; } ask(); }
+  function settle(){
+    state.store.settings.resume.dialogue=null;save();
+    restartBtn.classList.remove('hidden');
+    var dialogues=logs.map(function(l,i){
+      return '<div class="dialogue-line"><b>'+(i+1)+'. '+l.word+'</b><br>'+l.opening+'<br>'+l.line+'<br>'+l.reply+'</div>';
+    }).join('');
+    var good=logs.filter(function(l){return l.firstTry;}).map(function(l){return l.word;}).join('、')||'无';
+    var weak=logs.filter(function(l){return !l.firstTry;}).map(function(l){return l.word;}).join('、')||'无';
+    view.innerHTML='<div class="card"><h2>小镇结算</h2>'+
+      '<div><span class="stat">宝石 '+session.gems+'</span><span class="stat">铜币 '+(session.copper||0)+'</span></div>'+
+      dialogues+'<h3>一次用对</h3><div>'+good+'</div><h3>下次再练</h3><div>'+weak+'</div>'+
+      '<div class="row" style="margin-top:12px"><button class="pixel-btn primary" id="dlgAgain">再玩一次</button>'+
+      '<button class="pixel-btn" id="dlgHome">返回首页</button></div></div>';
+    view.querySelector('#dlgAgain').addEventListener('click',startRound);
+    view.querySelector('#dlgHome').addEventListener('click',home);
+  }
+  setup();
+};
+})();
+</script>
+
+<script>
+(function(){
+'use strict';
+var C=window.EnglishMineCore;
+var view=document.getElementById('view');
+var restartBtn=document.getElementById('restartBtn');
+var musicBtn=document.getElementById('musicBtn');
+var scoreBox=document.getElementById('scoreBox');
+var notice=document.getElementById('notice');
+var storage=null;
+try{ storage=window.localStorage; }catch(e){ storage=null; }
+var loaded=C.loadStore(storage);
+var state={store:loaded.store,degraded:loaded.degraded,warnedSave:false,game:null};
+if(loaded.message){notice.textContent=loaded.message;notice.classList.remove('hidden');}
+function syncScore(){
+  var sc=state.store.settings.score||{gems:0,ore:0,copper:0};
+  scoreBox.textContent='宝石 '+(sc.gems||0)+' · 矿石 '+(sc.ore||0)+' · 铜币 '+(sc.copper||0);
+}
+function save(){
+  syncScore();
+  if(!C.saveStore(storage,state.store)&&!state.warnedSave){
+    state.warnedSave=true;notice.textContent='本次进度不会保存';notice.classList.remove('hidden');
+  }
+}
+function home(){
+  state.game=null;restartBtn.classList.add('hidden');
+  view.innerHTML='<div class="home-title">方块英语矿洞</div>'+
+    '<div class="home-sub">选一个矿洞，开始今天的挖矿吧</div>'+
+    '<div class="menu">'+
+    '<button class="pixel-btn" data-go="spell">方块拼词矿洞<small>字母拼 / 自然拼读 · 听释义拼单词</small></button>'+
+    '<button class="pixel-btn" data-go="crossword">方块填字矿洞<small>两组固定交叉网格 · 中英文线索</small></button>'+
+    '<button class="pixel-btn" data-go="dialogue">方块小镇·对话接龙<small>生活场景 · 拼出自然的英文接话</small></button>'+
+    '</div>';
+  Array.prototype.forEach.call(view.querySelectorAll('[data-go]'),function(b){
+    b.addEventListener('click',function(){ var g=b.getAttribute('data-go'); if(window[g+'Entry']) window[g+'Entry']({state:state},home,save,view,restartBtn,notice); });
+  });
+}
+restartBtn.addEventListener('click',home);
+function syncMusicBtn(){ musicBtn.textContent='音乐：'+(window.SoundFX&&window.SoundFX.bgm.isOn()?'开':'关'); }
+musicBtn.addEventListener('click',function(){ if(window.SoundFX) window.SoundFX.bgm.toggle(); syncMusicBtn(); });
+var audioUnlocked=false;
+function unlockAudio(){
+  if(audioUnlocked) return; audioUnlocked=true;
+  if(window.SoundFX){ window.SoundFX.unlock(); window.SoundFX.bgm.start(); }
+  syncMusicBtn();
+}
+document.addEventListener('pointerdown',unlockAudio);
+document.addEventListener('keydown',unlockAudio);
+document.addEventListener('click',function(e){
+  if(e.target&&e.target.closest&&e.target.closest('.pixel-btn')&&window.SoundFX) window.SoundFX.play('click');
+});
+syncMusicBtn();
+syncScore();
+home();
+window.EnglishMineApp={home:home,state:state,save:save};
+})();
+</script>
+</body>
+</html>
